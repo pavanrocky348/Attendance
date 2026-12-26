@@ -1,0 +1,259 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Attendance</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #101827;
+  color: white;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.container {
+  width: 100%;
+  max-width: 430px;
+  background: #1c293b;
+  padding: 28px;
+  border-radius: 20px;
+  text-align: center;
+  box-shadow: 0 12px 35px #0005;
+}
+
+h1 {
+  font-size: 25px;
+  margin-bottom: 10px;
+}
+
+.subtitle {
+  color: #aab7c8;
+  font-size: 14px;
+  margin-bottom: 28px;
+}
+
+.clock {
+  font-size: 38px;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+.date {
+  color: #aab7c8;
+  margin-bottom: 28px;
+}
+
+.status {
+  background: #26364c;
+  padding: 15px;
+  border-radius: 12px;
+  margin-bottom: 24px;
+  line-height: 1.8;
+}
+
+.status span {
+  color: #42d69b;
+  font-weight: bold;
+}
+
+button {
+  width: 100%;
+  padding: 17px;
+  border: none;
+  border-radius: 12px;
+  color: white;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-bottom: 14px;
+}
+
+.punch-in {
+  background: #16a36b;
+}
+
+.punch-out {
+  background: #e05252;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.history {
+  text-align: left;
+  margin-top: 22px;
+}
+
+.history h3 {
+  margin-bottom: 14px;
+}
+
+.record {
+  background: #26364c;
+  padding: 13px;
+  border-radius: 10px;
+  margin-bottom: 10px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.empty {
+  color: #aab7c8;
+  font-size: 14px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>My Attendance</h1>
+  <p class="subtitle">Personal Punch In / Punch Out</p>
+
+  <div class="clock" id="clock">00:00:00</div>
+  <div class="date" id="date"></div>
+
+  <div class="status">
+    Current Status:
+    <span id="status">Not Punched In</span>
+    <br>
+    Shift: 9:00 PM – 1:00 AM
+  </div>
+
+  <button class="punch-in" id="punchIn"
+    onclick="punchIn()">
+    PUNCH IN
+  </button>
+
+  <button class="punch-out" id="punchOut"
+    onclick="punchOut()" disabled>
+    PUNCH OUT
+  </button>
+
+  <div class="history">
+    <h3>Attendance History</h3>
+    <div id="history">
+      <p class="empty">No attendance records yet.</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const KEY = "myAttendanceRecords";
+
+let records = JSON.parse(
+  localStorage.getItem(KEY) || "[]"
+);
+
+function formatDate(date) {
+  return new Date(date).toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true
+  });
+}
+
+function updateClock() {
+  const now = new Date();
+
+  document.getElementById("clock").textContent =
+    now.toLocaleTimeString("en-IN");
+
+  document.getElementById("date").textContent =
+    now.toLocaleDateString("en-IN", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    });
+}
+
+function punchIn() {
+  const active = records.some(r => !r.out);
+
+  if (active) {
+    alert("You have already punched in!");
+    return;
+  }
+
+  records.unshift({
+    in: new Date().toISOString(),
+    out: null
+  });
+
+  save();
+}
+
+function punchOut() {
+  const active = records.find(r => !r.out);
+
+  if (!active) {
+    alert("Please punch in first!");
+    return;
+  }
+
+  active.out = new Date().toISOString();
+
+  save();
+}
+
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(records));
+  render();
+}
+
+function render() {
+  const active = records.some(r => !r.out);
+
+  document.getElementById("status").textContent =
+    active ? "Punched In" : "Not Punched In";
+
+  document.getElementById("punchIn").disabled = active;
+  document.getElementById("punchOut").disabled = !active;
+
+  const history = document.getElementById("history");
+
+  if (records.length === 0) {
+    history.innerHTML =
+      '<p class="empty">No attendance records yet.</p>';
+    return;
+  }
+
+  history.innerHTML = records.map(r => `
+    <div class="record">
+      <strong>IN:</strong> ${formatDate(r.in)}<br>
+      <strong>OUT:</strong> ${
+        r.out ? formatDate(r.out) : "Pending"
+      }
+    </div>
+  `).join("");
+}
+
+updateClock();
+setInterval(updateClock, 1000);
+render();
+</script>
+
+</body>
+</html>
